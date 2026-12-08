@@ -1,0 +1,12 @@
+parameters:
+  level: 6
+  paths:
+    - src
+    - bin
+    - examples
+    - tests
+  ignoreErrors:
+    # The C functions declared in Library::CDEF are methods of the FFI instance at run time; the
+    # FFI stub cannot know them.
+    - identifier: method.notFound
+      message: '#^Call to an undefined method FFI::kcore_[a-z0-9_]+\(\)\.$#'

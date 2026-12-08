@@ -1,0 +1,25 @@
+Knish.IO Crypto Core for PHP (wishknish/knishio-kcore)
+Copyright (C) 2026 WishKnish Corp.
+
+This software is licensed under the GNU General Public License, version 3 or
+(at your option) any later version (GPL-3.0-or-later); see LICENSE.
+
+WishKnish Corp. is preparing a commercial licence for use in proprietary
+products.
+
+Third-party components
+----------------------
+
+The bundled kcore libraries (kcore/<target>/) are copied unchanged from the
+Knish.IO Crypto Core release packages; kcore's own notice is kcore/NOTICE.
+They contain:
+
+mlkem-native (compiled into kcore from its git submodule external/mlkem-native)
+  Licence: Apache-2.0 OR ISC OR MIT; see kcore/LICENSE-mlkem-native.
+
+mldsa-native (compiled into kcore from its git submodule external/mldsa-native)
+  Licence: Apache-2.0 OR ISC OR MIT; see kcore/LICENSE-mldsa-native.
+
+OpenSSL 3.5.9 libcrypto (https://www.openssl.org/), statically linked into kcore
+  for AES-256-GCM.
+  Licence: Apache-2.0; see kcore/LICENSE-openssl.txt.

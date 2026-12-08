@@ -1,0 +1,59 @@
+{
+  "name" : "wishknish/knishio-kcore",
+  "description" : "PHP binding of Knish.IO Crypto Core: ML-KEM-1024/768 sealed messages, ML-DSA-87 signatures, AES-256-GCM, SHAKE-256 and random bytes through ext-ffi and the bundled prebuilt library.",
+  "keywords" : [
+    "wishknish",
+    "knishio",
+    "post-quantum",
+    "ml-kem",
+    "ml-dsa",
+    "fips-203",
+    "fips-204",
+    "aes-gcm",
+    "shake256",
+    "ffi"
+  ],
+  "license" : "GPL-3.0-or-later",
+  "authors" : [
+    {
+      "name" : "Eugene Teplitsky",
+      "email" : "eugene@wishknish.com",
+      "homepage" : "https://wishknish.com",
+      "role" : "developer"
+    }
+  ],
+  "type" : "library",
+  "homepage" : "https://knish.io",
+  "support" : {
+    "email" : "support@wishknish.com",
+    "issues" : "https://github.com/WishKnish/KnishIO-Kcore-PHP/issues",
+    "source" : "https://github.com/WishKnish/KnishIO-Kcore-PHP",
+    "security" : "https://github.com/WishKnish/KnishIO-Kcore-PHP/security/policy"
+  },
+  "require" : {
+    "php" : "^8.2",
+    "ext-ffi" : "*"
+  },
+  "require-dev" : {
+    "phpunit/phpunit" : "^11",
+    "phpstan/phpstan" : "^2"
+  },
+  "autoload" : {
+    "psr-4" : {
+      "WishKnish\\Kcore\\" : "src/"
+    }
+  },
+  "autoload-dev" : {
+    "psr-4" : {
+      "WishKnish\\Kcore\\Tests\\" : "tests/"
+    }
+  },
+  "minimum-stability" : "stable",
+  "prefer-stable" : true,
+  "config" : {
+    "optimize-autoloader" : true,
+    "platform" : {
+      "php" : "8.2.0"
+    }
+  }
+}

@@ -1,0 +1,104 @@
+# CI for the PHP binding of Knish.IO Crypto Core.
+# Gates:
+#   1. version consistency (scripts/check-version.sh), including no UNPINNED kcore library.
+#   2. composer audit, phpstan, the bundled libraries against their pins (fetch-kcore.sh --check)
+#      and phpunit on Linux x64.
+#   3. kcore-platforms: the bundled library of every target, loaded and tested on its platform.
+#   4. a CHANGELOG entry for every version bump.
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  # Packagist publishes from the git tag and cannot be gated server-side, so version drift is caught
+  # on every push, not at release time.
+  version:
+    name: version consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Declared versions agree
+        run: bash scripts/check-version.sh
+
+  gate:
+    name: phpstan + phpunit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP 8.2 (the package's declared floor)
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962  # v2
+        with:
+          php-version: '8.2'
+          extensions: ffi, dom, mbstring, xml, xmlwriter, tokenizer
+          tools: composer:v2
+        env:
+          # setup-php hits the GitHub API to fetch tools; the token avoids its own anon rate limit.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: composer install
+        run: composer install --no-interaction --prefer-dist
+
+      # Dependency audit gate: fail on known advisories in the resolved dependencies.
+      - name: composer audit
+        run: composer audit
+
+      - name: phpstan (static-analysis gate)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      # The bundled kcore/<target>/ libraries must be exactly the pinned KnishIO-Crypto-Core release files.
+      - name: Bundled kcore matches its pins
+        run: bash scripts/fetch-kcore.sh --check
+
+      - name: phpunit
+        run: vendor/bin/phpunit
+
+  kcore-platforms:
+    name: kcore platforms
+    uses: ./.github/workflows/kcore-platforms.yml
+
+  changelog:
+    name: changelog entry for version bump
+    runs-on: ubuntu-latest
+    steps:
+      # fetch-depth: 0 — the gate diffs against the base commit, which a shallow
+      # checkout would not have.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # If Kcore::VERSION changed relative to the base commit, CHANGELOG.md must carry a matching
+      # `## [<version>]` heading. No version change → no-op. composer.json carries no version: the
+      # tag is the Composer version, and scripts/check-version.sh ties it to Kcore::VERSION.
+      # Convention: docs/SDK-RELEASE-CONVENTIONS.md in the KnishIOClientSDK monorepo.
+      - name: CHANGELOG entry for the version bump
+        # BASE arrives via env, never interpolated into the shell text (workflow-injection hygiene).
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -eu
+          BASE="${BASE:-}"
+          if [ -z "$BASE" ] || [ "$BASE" = '0000000000000000000000000000000000000000' ] \
+             || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No comparable base commit — changelog gate skipped."; exit 0
+          fi
+          ver() { sed -n "s/^  public const VERSION = '\([^']*\)';.*/\1/p" "$1" | head -1; }
+          git show "$BASE:src/Kcore.php" > "$RUNNER_TEMP/base-kcore.php" 2>/dev/null || : > "$RUNNER_TEMP/base-kcore.php"
+          NEW=$(ver src/Kcore.php); OLD=$(ver "$RUNNER_TEMP/base-kcore.php")
+          if [ "$NEW" = "$OLD" ]; then echo "version unchanged ($NEW) — nothing to check."; exit 0; fi
+          echo "version bumped: ${OLD:-<none>} -> $NEW"
+          # index()==1 is a fixed-string match anchored at column 1: no regex escaping of the
+          # version, and a deeper `### [x]` heading does NOT satisfy `## [x]` (grep -F would match it).
+          if ! awk -v h="## [$NEW]" 'index($0, h) == 1 { f = 1 } END { exit !f }' CHANGELOG.md; then
+            echo "::error file=CHANGELOG.md::Version bumped to $NEW but CHANGELOG.md has no '## [$NEW]' entry."
+            exit 1
+          fi
+          echo "OK: CHANGELOG.md documents $NEW"

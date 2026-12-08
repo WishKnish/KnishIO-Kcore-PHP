@@ -1,0 +1,136 @@
+# Publish — tag-driven GitHub Release + a version gate Packagist cannot provide.
+#
+# READ THIS BEFORE TRUSTING THIS WORKFLOW AS A GATE.
+#
+# Packagist derives the published version from the git TAG, learns about new tags via a webhook,
+# and crawls without one, so it takes any pushed tag whether or not this workflow runs or passes.
+# Prevention therefore lives BEFORE the tag (scripts/release-sdk.sh in the KnishIOClientSDK
+# monorepo runs the same scripts/check-version.sh and refuses a tag that disagrees). This workflow
+# is the second opinion on the tag itself: the same gate, the full test path on every platform,
+# then the GitHub Release.
+#
+# No OIDC/trusted publishing: Packagist does not support it, and this workflow uploads nothing to a
+# registry, so auth is GITHUB_TOKEN with `contents: write` for the Release. Deliberately no
+# `environment:` key: a deployment environment limited to protected branches rejects tag-triggered
+# deploys.
+name: Publish
+
+on:
+  push:
+    tags:
+      - '[0-9]*'
+  # Dry run: runs the gate and the full test path and stops before the Release, because the release
+  # job is guarded on `github.event_name == 'push'`.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version to dry-run the gate against, e.g. 0.5.0. Releases NOTHING.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  version-gate:
+    name: verify tag matches the declared version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Shared definition with ci.yml and local runs. Also fails while any bundled library is
+      # UNPINNED (taken from a local kcore package rather than the pinned release).
+      - name: Verify tag == declared version
+        # DISPATCH_TAG arrives via env, never interpolated into the shell text
+        # (workflow-injection hygiene).
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            EXPECTED="${GITHUB_REF#refs/tags/}"
+          else
+            EXPECTED="$DISPATCH_TAG"
+          fi
+          bash scripts/check-version.sh "$EXPECTED"
+
+  gate:
+    name: phpstan + phpunit
+    needs: version-gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP 8.2 (the package's declared floor)
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962  # v2
+        with:
+          php-version: '8.2'
+          extensions: ffi, dom, mbstring, xml, xmlwriter, tokenizer
+          tools: composer:v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: composer install
+        run: composer install --no-interaction --prefer-dist
+
+      - name: composer audit
+        run: composer audit
+
+      - name: phpstan (static-analysis gate)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      # Never tag a kcore/<target>/ library that is not the pinned KnishIO-Crypto-Core release file.
+      - name: Bundled kcore matches its pins
+        run: bash scripts/fetch-kcore.sh --check
+
+      - name: phpunit
+        run: vendor/bin/phpunit
+
+  # Every bundled library loaded and tested on its own platform. Mirrors ci.yml.
+  kcore-platforms:
+    name: kcore platforms
+    needs: version-gate
+    uses: ./.github/workflows/kcore-platforms.yml
+
+  release:
+    name: create GitHub Release
+    needs: [version-gate, gate, kcore-platforms]
+    if: github.event_name == 'push'   # dispatch = dry run; never creates a Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the GitHub Release; no registry auth needed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Release body = this tag's CHANGELOG.md section (not generate_release_notes, which lists
+      # merged pull requests instead of what the release ships). Extracted before the Release is
+      # created so the empty-section guard can abort ahead of it.
+      - name: Extract this tag's CHANGELOG section
+        run: |
+          set -euo pipefail
+          TAG_VERSION="${GITHUB_REF#refs/tags/}"
+          TAG_VERSION="${TAG_VERSION#v}"
+          awk -v ver="## [$TAG_VERSION]" '
+            index($0, ver) == 1 { inside = 1; print; next }
+            inside && /^## / { exit }
+            inside { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+          if [ ! -s "$RUNNER_TEMP/release-notes.md" ]; then
+            echo "::error file=CHANGELOG.md::No '## [$TAG_VERSION]' section found — refusing to publish with empty release notes."
+            exit 1
+          fi
+          echo "Release notes for $TAG_VERSION:"
+          cat "$RUNNER_TEMP/release-notes.md"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3
+        with:
+          # generate_release_notes stays OFF: it would append dependabot PR bullets to the page.
+          body_path: ${{ runner.temp }}/release-notes.md
