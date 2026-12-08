@@ -4,7 +4,7 @@ All notable changes to this package are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
-## [0.5.0] — unreleased
+## [0.5.0] — 2026-12-08
 
 First release: the PHP binding of Knish.IO Crypto Core 0.5.0 through `ext-ffi`.
 
