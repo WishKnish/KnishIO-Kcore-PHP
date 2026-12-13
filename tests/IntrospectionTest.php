@@ -1,4 +1,6 @@
 <?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 WishKnish Corp.
 
 declare( strict_types = 1 );
 
@@ -19,6 +21,11 @@ final class IntrospectionTest extends TestCase {
     $this->assertSame( '0.5.0', Kcore::version() );
     $this->assertSame( Kcore::VERSION, Kcore::version() );
     $this->assertSame( 1, Kcore::abiVersion() );
+    if ( getenv( 'KNISHIO_KCORE_TEST_FIPS' ) === '1' ) {
+      $this->assertSame( 1, Kcore::fipsMode() );
+      $this->assertStringContainsString( 'OpenSSL FIPS Provider', Kcore::moduleInfo() );
+      return;
+    }
     $this->assertSame( 0, Kcore::fipsMode() );
     MlKem768::generate();
     $this->assertSame( -1, Kcore::lastIndicator() );

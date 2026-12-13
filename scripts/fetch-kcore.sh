@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 WishKnish Corp.
 # Writes or checks the bundled kcore library in kcore/<target>/, and the third-party licence texts
 # and kcore NOTICE it carries in kcore/, against scripts/kcore-pins.json.
 #

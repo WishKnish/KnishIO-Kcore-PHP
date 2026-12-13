@@ -1,0 +1,64 @@
+{
+  "components": [
+    {
+      "type": "library",
+      "group": "WishKnish",
+      "name": "KnishIO-Crypto-Core",
+      "version": "0.5.0",
+      "licenses": [{"license": {"id": "GPL-3.0-or-later"}}],
+      "externalReferences": [
+        {"type": "vcs", "url": "https://github.com/WishKnish/KnishIO-Crypto-Core"},
+        {"type": "distribution", "url": "https://github.com/WishKnish/KnishIO-Crypto-Core/releases/download/0.5.0/knishio-crypto-core-0.5.0-darwin-universal.tar.gz", "hashes": [{"alg": "SHA-256", "content": "d16927ad2354f720c57ab49ecd226f9b2380dbabc3ad5089f0441d9d15fc521f"}]},
+        {"type": "distribution", "url": "https://github.com/WishKnish/KnishIO-Crypto-Core/releases/download/0.5.0/knishio-crypto-core-0.5.0-linux-arm64-gnu.tar.gz", "hashes": [{"alg": "SHA-256", "content": "0627b495031b802ea1e809b2b476efbf620c9326f749caedad20cd9560c2025b"}]},
+        {"type": "distribution", "url": "https://github.com/WishKnish/KnishIO-Crypto-Core/releases/download/0.5.0/knishio-crypto-core-0.5.0-linux-arm64-musl.tar.gz", "hashes": [{"alg": "SHA-256", "content": "7b74e6092080002dfde5b830fa9c5aa3f60dba33a94c72342555b025f654d962"}]},
+        {"type": "distribution", "url": "https://github.com/WishKnish/KnishIO-Crypto-Core/releases/download/0.5.0/knishio-crypto-core-0.5.0-linux-x64-gnu.tar.gz", "hashes": [{"alg": "SHA-256", "content": "9559a477a2a92bf5457c287243086c25b91d135ce0dc631b93a3bf5aafc7a153"}]},
+        {"type": "distribution", "url": "https://github.com/WishKnish/KnishIO-Crypto-Core/releases/download/0.5.0/knishio-crypto-core-0.5.0-linux-x64-musl.tar.gz", "hashes": [{"alg": "SHA-256", "content": "5b9fe80c409d4a2c6cc3b09ade2bbf20e23086366fce84837e96ea7f5287eb50"}]},
+        {"type": "distribution", "url": "https://github.com/WishKnish/KnishIO-Crypto-Core/releases/download/0.5.0/knishio-crypto-core-0.5.0-windows-x64.tar.gz", "hashes": [{"alg": "SHA-256", "content": "f9b2309b5eb4d94403a72f731c5fb54fa46eacf8d92439bbd03f85cdd789e40a"}]}
+      ],
+      "properties": [
+        {"name": "knishio:verify:contains", "value": "scripts/kcore-pins.json"},
+        {"name": "knishio:linkage", "value": "shared library bundled in kcore/<target>/, loaded via ext-ffi"}
+      ]
+    },
+    {
+      "type": "library",
+      "group": "pq-code-package",
+      "name": "mlkem-native",
+      "version": "1.2.0",
+      "licenses": [{"expression": "Apache-2.0 OR ISC OR MIT"}],
+      "purl": "pkg:github/pq-code-package/mlkem-native@v1.2.0",
+      "externalReferences": [{"type": "vcs", "url": "https://github.com/pq-code-package/mlkem-native"}],
+      "properties": [
+        {"name": "knishio:commit", "value": "0ba906cb14b1c241476134d7403a811b382ca498"},
+        {"name": "knishio:via", "value": "KnishIO-Crypto-Core 0.5.0"}
+      ]
+    },
+    {
+      "type": "library",
+      "group": "pq-code-package",
+      "name": "mldsa-native",
+      "version": "2.1.0",
+      "licenses": [{"expression": "Apache-2.0 OR ISC OR MIT"}],
+      "purl": "pkg:github/pq-code-package/mldsa-native@v2.1.0",
+      "externalReferences": [{"type": "vcs", "url": "https://github.com/pq-code-package/mldsa-native"}],
+      "properties": [
+        {"name": "knishio:commit", "value": "c9999d77599a9f0f0281ad745ad59a83f177b22c"},
+        {"name": "knishio:via", "value": "KnishIO-Crypto-Core 0.5.0"}
+      ]
+    },
+    {
+      "type": "library",
+      "group": "openssl",
+      "name": "openssl",
+      "version": "3.5.9",
+      "licenses": [{"license": {"id": "Apache-2.0"}}],
+      "purl": "pkg:generic/openssl@3.5.9?download_url=https://www.openssl.org/source/openssl-3.5.9.tar.gz",
+      "hashes": [{"alg": "SHA-256", "content": "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"}],
+      "externalReferences": [{"type": "distribution", "url": "https://www.openssl.org/source/openssl-3.5.9.tar.gz"}],
+      "properties": [
+        {"name": "knishio:via", "value": "KnishIO-Crypto-Core 0.5.0"},
+        {"name": "knishio:linked", "value": "static libcrypto, trimmed, inside bundled libkcore"}
+      ]
+    }
+  ]
+}

@@ -32,6 +32,8 @@ composer require wishknish/knishio-kcore
 <!-- example: examples/quickstart.php -->
 ```php
 <?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 WishKnish Corp.
 
 declare( strict_types = 1 );
 
